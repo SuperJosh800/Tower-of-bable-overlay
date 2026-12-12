@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+          # Its cache needs pnpm, which the next step installs.
+          package-manager-cache: false
       - run: npm install -g pnpm@12
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
