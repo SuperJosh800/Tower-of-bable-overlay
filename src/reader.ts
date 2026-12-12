@@ -40,6 +40,7 @@ export class RackReader {
   private worker: Promise<Worker> | null = null;
   // OCR results by the letter's ink pattern: the same letter looks the same in any slot.
   private seen = new Map<string, { letter: string | null; confidence: number }>();
+  private seenLines = new Map<string, ({ letter: string; confidence: number } | undefined)[]>();
 
   private getWorker() {
     this.worker ??= createWorker("eng").then(async (w) => {
@@ -58,7 +59,7 @@ export class RackReader {
     const ctx = frame.getContext("2d", { willReadFrequently: true })!;
     ctx.drawImage(source, 0, 0, width, height);
 
-    const slots: SlotRead[] = [];
+    const found: { row: number; col: number; key: string; canvas: HTMLCanvasElement }[] = [];
     const boxes: { x: number; y: number; s: number; found: boolean }[] = [];
     for (let row = 0; row < TOPS.length; row++) {
       for (let col = 0; col < COLUMNS; col++) {
@@ -66,17 +67,63 @@ export class RackReader {
         const y = TOPS[row]! * scale;
         const letter = this.letterImage(ctx, x + LETTER.x * scale, y + LETTER.y * scale, LETTER.w * scale, LETTER.h * scale);
         boxes.push({ x, y, s: TILE * scale, found: !!letter });
-        if (!letter) continue;
-        let hit = this.seen.get(letter.key);
-        if (!hit) {
-          hit = await this.ocr(letter.canvas);
-          this.seen.set(letter.key, hit);
-        }
-        slots.push({ row, col, ...hit });
+        if (letter) found.push({ row, col, ...letter });
       }
+    }
+
+    // Tesseract reads a line of letters far better than one big letter alone, so read the whole
+    // rack as one line first, and read single tiles only where the line read left a gap.
+    const key = found.map((f) => f.key).join("|");
+    let line = this.seenLines.get(key);
+    if (!line) {
+      line = await this.readLine(found.map((f) => f.canvas));
+      this.seenLines.set(key, line);
+    }
+    const slots: SlotRead[] = [];
+    for (let i = 0; i < found.length; i++) {
+      const f = found[i]!;
+      let hit = line[i] ?? this.seen.get(f.key);
+      if (!hit) {
+        hit = await this.ocr(f.canvas);
+        this.seen.set(f.key, hit);
+      }
+      slots.push({ row: f.row, col: f.col, ...hit });
     }
     const letters = slots.map((s) => s.letter ?? "").join("");
     return { letters, slots, overview: overview ? drawOverview(frame, boxes, scale, offsetX) : undefined };
+  }
+
+  /** Reads the letters side by side as one line; the result has a letter or nothing per image. */
+  private async readLine(images: HTMLCanvasElement[]) {
+    if (!images.length) return [];
+    const gap = 40;
+    const h = Math.max(...images.map((c) => c.height));
+    const strip = document.createElement("canvas");
+    strip.width = images.reduce((n, c) => n + c.width + gap, gap);
+    strip.height = h;
+    const ctx = strip.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, strip.width, h);
+    const spans: [number, number][] = [];
+    let x = gap;
+    for (const c of images) {
+      ctx.drawImage(c, x, 0);
+      spans.push([x, x + c.width]);
+      x += c.width + gap;
+    }
+    const w = await this.getWorker();
+    await w.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE });
+    const { data } = await w.recognize(strip, {}, { blocks: true });
+    const symbols = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words.flatMap((wd) => wd.symbols))));
+    const hits = images.map(() => [] as { letter: string; confidence: number }[]);
+    for (const s of symbols) {
+      const mid = (s.bbox.x0 + s.bbox.x1) / 2;
+      const i = spans.findIndex(([a, b]) => mid >= a && mid <= b);
+      const letter = s.text.trim().toUpperCase();
+      if (i >= 0 && /^[A-Z]$/.test(letter)) hits[i]!.push({ letter, confidence: Math.round(s.confidence) });
+    }
+    // Two symbols in one tile means the line read split a letter; leave that tile to the single read.
+    return hits.map((h) => (h.length === 1 ? h[0] : undefined));
   }
 
   /**

@@ -35,3 +35,17 @@ python3 scripts/build-words.py /tmp/wf/game_data
 ```
 
 Or point it at a folder holding your own copy of the game's `units.json`, `blacklist.txt` and `cursed_words.json`.
+
+## On the home server
+
+GitHub Actions builds the page into `ghcr.io/superjosh800/tower-of-bable-overlay:latest` after every push to `main`. The server runs it with Docker on `127.0.0.1:8091` and `deploy/update.sh`, run from cron every 5 minutes, pulls new versions. Cloudflare Tunnel publishes it, the same way as the chess app.
+
+```sh
+mkdir -p ~/apps/babble && cd ~/apps/babble
+curl -fsSLO https://raw.githubusercontent.com/SuperJosh800/Tower-of-bable-overlay/main/deploy/compose.yml
+curl -fsSLO https://raw.githubusercontent.com/SuperJosh800/Tower-of-bable-overlay/main/deploy/update.sh
+chmod +x update.sh && ./update.sh
+(crontab -l 2>/dev/null; echo "*/5 * * * * $HOME/apps/babble/update.sh >> $HOME/apps/babble/update.log 2>&1") | crontab -
+```
+
+Screen reading needs HTTPS (the Cloudflare address), not `http://` on the LAN.

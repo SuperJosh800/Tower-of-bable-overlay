@@ -1,0 +1,10 @@
+# Runs on the home server. deploy/update.sh keeps it on the latest image from GitHub.
+services:
+  web:
+    image: ghcr.io/superjosh800/tower-of-bable-overlay:latest
+    restart: unless-stopped
+    # Only reachable from the machine itself; Cloudflare Tunnel exposes it as babble.whosgaff.uk.
+    ports:
+      - 127.0.0.1:8091:80
+    cpus: 0.25
+    mem_limit: 64m
