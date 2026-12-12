@@ -23,3 +23,10 @@ test("ranks harvesters for a resource by how fast they gather it", () => {
   const heal = suggest(words, "EEL").find((s) => s.goal.id === "heal")!;
   expect(heal.words.map((w) => w.word)).toEqual(["lee"]);
 });
+
+test("keeps only words with the chosen first letter", () => {
+  const wood = suggest(words, "AXEOKR", 3, "O").find((s) => s.goal.id === "wood")!;
+  expect(wood.words.map((w) => w.word)).toEqual(["oak"]);
+  const towers = suggest(words, "EEL", 3, "L").find((s) => s.goal.id === "strong")!;
+  expect(towers.words.map((w) => w.word)).toEqual(["lee"]);
+});

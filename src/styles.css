@@ -67,3 +67,23 @@ section input {
 .debug img { max-width: 100%; border-radius: 6px; margin-top: 8px; }
 .debug .muted { font-size: 0.75em; }
 footer { margin-top: 24px; font-size: 0.75em; }
+
+/* Pinned words stay at the top of the window while you scroll. */
+.pins {
+  position: sticky; top: 0; z-index: 5; background: var(--panel); border: 2px solid var(--accent);
+  border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; display: grid; gap: 10px;
+  max-height: 45vh; overflow-y: auto; box-shadow: 0 6px 16px #0008;
+}
+.pin { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pin .tiles { flex-wrap: nowrap; }
+.pin-info { flex: 1; min-width: 180px; line-height: 1.4; }
+.small { font-size: 0.8em; }
+
+.word-button { background: none; border: 2px solid transparent; padding: 2px; border-radius: 6px; }
+.word-button:hover { border-color: var(--accent); }
+.word-button.pinned { border-color: var(--accent); background: #7fb3ff22; }
+
+.tiles.pick button.tile { border: 0; cursor: pointer; font-family: inherit; padding: 0; }
+.tiles.pick button.tile:hover { outline: 2px solid var(--accent); }
+.tiles.pick button.tile.chosen { background: var(--accent); box-shadow: 0 2px 0 #3f6fb3; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; font-size: inherit; }

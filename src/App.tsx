@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { loadWords, rackLetters, suggest, type Word } from "./words";
+import { loadWords, missingLetters, rackLetters, suggest, type Word } from "./words";
 import { RackReader, type RackRead } from "./reader";
 
 const STAT: Record<string, string> = {
@@ -43,10 +43,12 @@ function Tiles({ word, size = "md" }: { word: string; size?: "md" | "lg" }) {
   );
 }
 
-function WordRow({ w }: { w: Word }) {
+function WordRow({ w, pinned, onPin }: { w: Word; pinned: boolean; onPin: (word: string) => void }) {
   return (
     <div className="word-row">
-      <Tiles word={w.word} />
+      <button className={`word-button ${pinned ? "pinned" : ""}`} onClick={() => onPin(w.word)} title={pinned ? "Unpin this word" : "Pin this word to the top, to read its spelling"}>
+        <Tiles word={w.word} />
+      </button>
       <button className="say" onClick={() => say(w.word)} title="Say it out loud" aria-label={`Say ${w.word}`}>🔊</button>
       <div className="desc">{describe(w)}</div>
     </div>
@@ -59,6 +61,8 @@ export function App() {
   const [words, setWords] = useState<Word[] | null>(null);
   const [rack, setRack] = useState(() => localStorage.getItem("rack") ?? "");
   const [check, setCheck] = useState("");
+  const [startLetter, setStartLetter] = useState("");
+  const [pinned, setPinned] = useState<string[]>(() => JSON.parse(localStorage.getItem("pinned") ?? "[]"));
   const [font, setFont] = useState(() => localStorage.getItem("font") ?? "dyslexic");
   const [live, setLive] = useState(false);
   const [status, setStatus] = useState("");
@@ -72,10 +76,14 @@ export function App() {
   useEffect(() => void loadWords().then(setWords), []);
   useEffect(() => localStorage.setItem("rack", rack), [rack]);
   useEffect(() => localStorage.setItem("font", font), [font]);
+  useEffect(() => localStorage.setItem("pinned", JSON.stringify(pinned)), [pinned]);
 
   const letters = rackLetters(rack);
   const byWord = useMemo(() => new Map(words?.map((w) => [w.word, w])), [words]);
-  const suggestions = useMemo(() => (words && letters.length >= 3 ? suggest(words, letters) : []), [words, letters]);
+  // A starting letter that left the rack (after a reroll) no longer filters anything.
+  const first = letters.includes(startLetter) ? startLetter : "";
+  const suggestions = useMemo(() => (words && letters.length >= 3 ? suggest(words, letters, 3, first) : []), [words, letters, first]);
+  const togglePin = (word: string) => setPinned((p) => (p.includes(word) ? p.filter((x) => x !== word) : [word, ...p]));
 
   const readImage = async (source: CanvasImageSource, w: number, h: number) => {
     reader.current ??= new RackReader();
@@ -136,16 +144,7 @@ export function App() {
 
   const checked = rackLetters(check);
   const checkedWord = byWord.get(checked);
-  const missing = useMemo(() => {
-    const left = [...letters];
-    const miss: string[] = [];
-    for (const c of checked) {
-      const i = left.indexOf(c);
-      if (i >= 0) left.splice(i, 1);
-      else miss.push(c);
-    }
-    return miss;
-  }, [checked, letters]);
+  const missing = missingLetters(checked, letters);
 
   const groups = ["Resources", "Towers", "Modifiers"] as const;
 
@@ -170,6 +169,29 @@ export function App() {
         </div>
       </header>
 
+      {pinned.length > 0 && (
+        <section className="pins" aria-label="Pinned words">
+          {pinned.map((p) => {
+            const w = byWord.get(p);
+            const miss = missingLetters(p, letters);
+            return (
+              <div key={p} className="pin">
+                <Tiles word={p} size="lg" />
+                <div className="pin-info">
+                  <div>
+                    <strong>{p.toUpperCase()}</strong> <span className="muted">· {p.length} letters</span>
+                  </div>
+                  {w && <div className="muted small">{describe(w)}</div>}
+                  {letters && (miss.length ? <div className="bad small">Needs {miss.map((c) => c.toUpperCase()).join(", ")}</div> : <div className="good small">You have the letters</div>)}
+                </div>
+                <button className="say" onClick={() => say(p)} aria-label={`Say ${p}`}>🔊</button>
+                <button onClick={() => togglePin(p)} aria-label={`Unpin ${p}`} title="Unpin">✕</button>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
       <section className="rack">
         <label htmlFor="rack">Your letters</label>
         <input
@@ -180,7 +202,27 @@ export function App() {
           autoComplete="off"
           spellCheck={false}
         />
-        {letters && <Tiles word={letters} size="lg" />}
+        {letters && (
+          <>
+            <div className="tiles lg pick" role="group" aria-label="Pick a starting letter">
+              {[...letters].map((c, i) => (
+                <button key={i} className={`tile ${c === first ? "chosen" : ""}`} onClick={() => setStartLetter(c === first ? "" : c)} aria-pressed={c === first}>
+                  {c.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <div className="muted small">
+              {first ? (
+                <>
+                  Showing words that start with <strong>{first.toUpperCase()}</strong>.{" "}
+                  <button className="link" onClick={() => setStartLetter("")}>Show all words</button>
+                </>
+              ) : (
+                "Tap a letter to only see words that start with it."
+              )}
+            </div>
+          </>
+        )}
         {status && <div className="muted">{status}</div>}
         {debug && lastRead && (
           <div className="debug">
@@ -203,7 +245,7 @@ export function App() {
               <span className="muted">Loading words…</span>
             ) : checkedWord ? (
               <>
-                <WordRow w={checkedWord} />
+                <WordRow w={checkedWord} pinned={pinned.includes(checkedWord.word)} onPin={togglePin} />
                 {missing.length > 0 ? (
                   <div className="bad">You need {missing.map((c) => c.toUpperCase()).join(", ")} for this.</div>
                 ) : (
@@ -232,7 +274,7 @@ export function App() {
                     <strong>{s.goal.title}</strong>
                     <span className="muted">{s.goal.hint}</span>
                   </div>
-                  {s.words.length ? s.words.map((w) => <WordRow key={w.word} w={w} />) : <div className="muted">Nothing with these letters</div>}
+                  {s.words.length ? s.words.map((w) => <WordRow key={w.word} w={w} pinned={pinned.includes(w.word)} onPin={togglePin} />) : <div className="muted">Nothing with these letters</div>}
                 </div>
               ))}
             </div>

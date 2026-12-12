@@ -136,9 +136,22 @@ export interface Suggestion {
   words: Word[];
 }
 
-/** For each goal, the best words the rack can spell. */
-export function suggest(words: Word[], rack: string, perGoal = 3): Suggestion[] {
-  const can = spellable(words, rackLetters(rack));
+/** The letters a word needs that the rack doesn't have, one per missing tile. */
+export function missingLetters(word: string, rack: string): string[] {
+  const left = [...rackLetters(rack)];
+  const miss: string[] = [];
+  for (const c of rackLetters(word)) {
+    const i = left.indexOf(c);
+    if (i >= 0) left.splice(i, 1);
+    else miss.push(c);
+  }
+  return miss;
+}
+
+/** For each goal, the best words the rack can spell, only those starting with `start` when given. */
+export function suggest(words: Word[], rack: string, perGoal = 3, start = ""): Suggestion[] {
+  const first = rackLetters(start);
+  const can = spellable(words, rackLetters(rack)).filter((w) => w.word.startsWith(first));
   return GOALS.map((goal) => {
     const scored: [Word, number][] = [];
     for (const w of can) {
