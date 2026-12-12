@@ -1,0 +1,6 @@
+services:
+  helper:
+    command: pnpm dev --port $PORT --strictPort
+    port: 5173
+    portal: true
+    title: Towers of Babble helper

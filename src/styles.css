@@ -1,0 +1,69 @@
+:root {
+  color-scheme: dark;
+  --bg: #1b1d22;
+  --panel: #262a31;
+  --line: #3a3f48;
+  --text: #f3f1ea;
+  --muted: #a9adb5;
+  --tile: #ece0ad;
+  --tile-text: #1b1b1b;
+  --accent: #7fb3ff;
+  --good: #6fd38a;
+  --bad: #ff8a7a;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+
+.app { max-width: 1100px; margin: 0 auto; padding: 16px; font-size: 17px; line-height: 1.6; letter-spacing: 0.02em; }
+.font-dyslexic { font-family: "OpenDyslexic", sans-serif; }
+.font-lexend { font-family: "Lexend", sans-serif; }
+.font-system { font-family: system-ui, sans-serif; }
+.app button, .app input, .app select { font: inherit; }
+
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+h1 { font-size: 1.4em; margin: 0; }
+h2 { font-size: 1.1em; margin: 20px 0 8px; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; }
+
+button, .button, select {
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 12px; cursor: pointer; font-size: 0.9em;
+}
+button:hover, .button:hover { border-color: var(--accent); }
+button.on { background: var(--accent); color: #111; border-color: var(--accent); }
+
+section.rack, section.check { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; }
+section label { display: block; font-weight: 700; margin-bottom: 4px; }
+section input {
+  width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 12px; font-size: 1.2em; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 8px;
+}
+
+.tiles { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.tile {
+  display: inline-flex; align-items: center; justify-content: center; background: var(--tile); color: var(--tile-text);
+  border-radius: 4px; font-weight: 700; box-shadow: 0 2px 0 #b9a970;
+  width: 1.7em; height: 1.7em; font-size: 1.05em;
+}
+.tiles.lg .tile { width: 2em; height: 2em; font-size: 1.4em; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.card.none { opacity: 0.55; }
+.card-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 6px; flex-wrap: wrap; }
+.card-head .muted { font-size: 0.8em; }
+
+.word-row { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; column-gap: 6px; padding: 4px 0; }
+/* A word never breaks across lines: a split word is much harder to read. */
+.word-row .tiles { flex-wrap: nowrap; }
+.word-row .tile { width: 1.5em; height: 1.5em; font-size: 0.95em; }
+.word-row .desc { grid-column: 1 / -1; font-size: 0.78em; color: var(--muted); }
+.say { padding: 2px 6px; font-size: 0.9em; }
+
+.muted { color: var(--muted); }
+.good { color: var(--good); font-weight: 700; }
+.bad { color: var(--bad); font-weight: 700; }
+.debug img { max-width: 100%; border-radius: 6px; margin-top: 8px; }
+.debug .muted { font-size: 0.75em; }
+footer { margin-top: 24px; font-size: 0.75em; }
