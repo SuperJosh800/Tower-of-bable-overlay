@@ -22,7 +22,7 @@ function describe(w: Word): string {
     const extra = w.specials.map(([s]) => stat(s));
     return [`Tower · ${n(w.health)} health · ${n(w.damage / w.interval)} damage/s`, ...extra].join(" · ");
   }
-  const parts = w.deltas.map((d) => (d.op === "grant" ? `adds ${stat(d.stat)}` : d.op === "mult" ? `${stat(d.stat)} ×${n(d.value)}` : `+${n(d.value)} ${stat(d.stat)}`));
+  const parts = w.deltas.map((d) => (d.op === "grant" ? `adds ${stat(d.stat)}${d.stat === "knockback" ? ` ${n(d.value)}` : ""}` : d.op === "mult" ? `${stat(d.stat)} ×${n(d.value)}` : `+${n(d.value)} ${stat(d.stat)}`));
   return `${w.verb ? "Verb" : "Adjective"} mod · ${parts.join(" · ")}`;
 }
 

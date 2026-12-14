@@ -8,6 +8,9 @@ const words = parseWords([
   ["eel", "T", 10, 100, 1, 5, 1, 4, []],
   ["lee", "T", 50, 100, 1, 5, 1, 4, [["heal_aura", 4]]],
   ["quick", "Q", 105, [["attack_speed", "mult", 2.05]]],
+  ["kick", "A", 40, [["knockback", "grant", 19.6]]],
+  ["kicked", "A", 90, [["knockback", "grant", 35.7]]],
+  ["hike", "A", 99, [["knockback", "grant", 5], ["damage", "add", 50]]],
 ]);
 
 test("uses each tile once", () => {
@@ -29,4 +32,9 @@ test("keeps only words with the chosen first letter", () => {
   expect(wood.words.map((w) => w.word)).toEqual(["oak"]);
   const towers = suggest(words, "EEL", 3, "L").find((s) => s.goal.id === "strong")!;
   expect(towers.words.map((w) => w.word)).toEqual(["lee"]);
+});
+
+test("ranks knockback mods by how hard they push, not by power", () => {
+  const kb = suggest(words, "KICKEDH", 3).find((s) => s.goal.id === "mod-knockback")!;
+  expect(kb.words.map((w) => w.word)).toEqual(["kicked", "kick", "hike"]);
 });

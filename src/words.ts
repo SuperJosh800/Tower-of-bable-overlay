@@ -127,7 +127,11 @@ export const GOALS: Goal[] = [
   { id: "mod-range", group: "Modifiers", title: "Range", hint: "Reaches further", pick: (w) => grants(w, "range") },
   { id: "mod-harvest", group: "Modifiers", title: "Faster harvest", hint: "For a harvester", pick: (w) => grants(w, "harvest_amount", "harvest_speed", "multi_harvest", "harvest_aura") },
   { id: "mod-heal", group: "Modifiers", title: "Adds healing", hint: "Gives a heal aura", pick: (w) => grants(w, "heal_aura") },
-  { id: "mod-control", group: "Modifiers", title: "Adds slow or stun", hint: "Holds enemies back", pick: (w) => grants(w, "slow", "slow_aura", "stun", "knockback") },
+  { id: "mod-control", group: "Modifiers", title: "Adds slow or stun", hint: "Holds enemies back", pick: (w) => grants(w, "slow", "slow_aura", "stun") },
+  {
+    id: "mod-knockback", group: "Modifiers", title: "Knockback", hint: "Pushes enemies away",
+    pick: (w) => (w.kind === "mod" ? w.deltas.find((d) => d.stat === "knockback")?.value ?? null : null),
+  },
 ];
 
 export interface Suggestion {
