@@ -147,6 +147,19 @@ export function App() {
   const missing = missingLetters(checked, letters);
 
   const groups = ["Resources", "Towers", "Modifiers"] as const;
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const [jumpOpen, setJumpOpen] = useState(() => localStorage.getItem("jump") !== "hidden");
+  useEffect(() => localStorage.setItem("jump", jumpOpen ? "shown" : "hidden"), [jumpOpen]);
+  // Scrolls a card to just below the pinned words and jump buttons, which stay on top, and flashes it.
+  const jumpTo = (id: string) => {
+    const card = document.getElementById(`card-${id}`);
+    if (!card) return;
+    const top = card.getBoundingClientRect().top + window.scrollY - (stickyRef.current?.offsetHeight ?? 0) - 12;
+    window.scrollTo({ top, behavior: "smooth" });
+    card.classList.remove("flash");
+    void card.offsetWidth;
+    card.classList.add("flash");
+  };
 
   return (
     <div className={`app font-${font}`}>
@@ -169,6 +182,7 @@ export function App() {
         </div>
       </header>
 
+      <div className="sticky-top" ref={stickyRef}>
       {pinned.length > 0 && (
         <section className="pins" aria-label="Pinned words">
           {pinned.map((p) => {
@@ -191,6 +205,27 @@ export function App() {
           })}
         </section>
       )}
+      {suggestions.some((s) => s.words.length) && (
+        <nav className="jump" aria-label="Jump to a card">
+          <button className="jump-toggle" onClick={() => setJumpOpen(!jumpOpen)} aria-expanded={jumpOpen}>
+            {jumpOpen ? "Hide jump buttons ▴" : "Jump to a card ▾"}
+          </button>
+          {jumpOpen && groups.map((g) => {
+            const cards = suggestions.filter((s) => s.goal.group === g && s.words.length);
+            return cards.length ? (
+              <div key={g} className="jump-row">
+                <span className="jump-label">{g}</span>
+                <div className="jump-buttons">
+                  {cards.map((s) => (
+                    <button key={s.goal.id} onClick={() => jumpTo(s.goal.id)}>{s.goal.title}</button>
+                  ))}
+                </div>
+              </div>
+            ) : null;
+          })}
+        </nav>
+      )}
+      </div>
 
       <section className="rack">
         <label htmlFor="rack">Your letters</label>
@@ -272,7 +307,7 @@ export function App() {
               <h2>{g}</h2>
               <div className="cards">
                 {cards.filter((s) => s.words.length).map((s) => (
-                  <div key={s.goal.id} className="card">
+                  <div key={s.goal.id} id={`card-${s.goal.id}`} className="card">
                     <div className="card-head">
                       <strong>{s.goal.title}</strong>
                       <span className="muted">{s.goal.hint}</span>

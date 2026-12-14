@@ -67,12 +67,22 @@ section input {
 .debug .muted { font-size: 0.75em; }
 footer { margin-top: 24px; font-size: 0.75em; }
 
-/* Pinned words stay at the top of the window while you scroll. */
+/* Pinned words and the jump buttons stay at the top of the window while you scroll. */
+.sticky-top { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-top: 4px; margin-bottom: 12px; }
 .pins {
-  position: sticky; top: 0; z-index: 5; background: var(--panel); border: 2px solid var(--accent);
-  border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; display: grid; gap: 10px;
-  max-height: 45vh; overflow-y: auto; box-shadow: 0 6px 16px #0008;
+  background: var(--panel); border: 2px solid var(--accent);
+  border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; display: grid; gap: 10px;
+  max-height: 40vh; overflow-y: auto; box-shadow: 0 6px 16px #0008;
 }
+/* Every button stays in view: buttons wrap under their section's label instead of scrolling off. */
+.jump { display: grid; gap: 4px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.jump .jump-toggle { justify-self: start; }
+.jump-row { display: grid; grid-template-columns: 6.5em 1fr; align-items: start; }
+.jump-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+.jump-label { font-weight: 700; font-size: 0.75em; color: var(--muted); padding-top: 4px; }
+.jump button { padding: 0 8px; font-size: 0.72em; line-height: 1.7; white-space: nowrap; }
+.card.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { from { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 0 transparent; } }
 .pin { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pin .tiles { flex-wrap: nowrap; }
 .pin-info { flex: 1; min-width: 180px; line-height: 1.4; }
