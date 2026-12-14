@@ -99,39 +99,67 @@ export interface Goal {
   pick: (w: Word) => number | null;
 }
 
-const special = (w: Word, ...names: string[]) =>
-  w.kind !== "mod" ? Math.max(0, ...w.specials.filter(([n]) => names.includes(n)).map(([, v]) => v)) || null : null;
-const grants = (w: Word, ...stats: string[]) =>
-  w.kind === "mod" && w.deltas.some((d) => stats.includes(d.stat)) ? w.power : null;
 const harvests = (r: Resource) => (w: Word) =>
   w.kind === "harvester" && w.resources.includes(r) ? w.amount / w.interval : null;
+const tower = (f: (t: Tower) => number) => (w: Word) => (w.kind === "tower" ? f(w) : null);
+const special = (name: string) => (w: Word) =>
+  w.kind === "mod" ? null : w.specials.find(([n]) => n === name)?.[1] ?? null;
+/**
+ * A mod that changes this stat, ranked by its share of the word's power (the game's stat budget):
+ * one ranking works for added, multiplied and granted stats alike, and a word that spreads its
+ * budget over two stats ranks lower than one that puts it all into this one.
+ */
+const modStat = (stat: string) => (w: Word) =>
+  w.kind === "mod" && w.deltas.some((d) => d.stat === stat) ? w.power / w.deltas.length : null;
+
+/** Abilities that both towers (built in) and mods (added) can have. */
+const ABILITIES: [stat: string, title: string, hint: string][] = [
+  ["heal_aura", "Healing", "Heals buildings nearby"],
+  ["splash", "Splash", "Hits enemies around the target"],
+  ["multishot", "Multishot", "Shoots several enemies at once"],
+  ["chain", "Chain", "Shots bounce between enemies"],
+  ["pierce", "Pierce", "Shots go through enemies"],
+  ["crit", "Crit", "Sometimes hits much harder"],
+  ["slow", "Slow", "Slows enemies it hits"],
+  ["slow_aura", "Slow aura", "Slows enemies nearby"],
+  ["stun", "Stun", "Stops enemies for a moment"],
+  ["knockback", "Knockback", "Pushes enemies away"],
+  ["burn_aura", "Burn aura", "Burns enemies nearby"],
+  ["poison", "Poison", "Damage over time"],
+  ["armor_shred", "Armor shred", "Lowers enemy armor"],
+  ["dmg_buff_aura", "Damage boost", "More damage for towers nearby"],
+  ["armor_buff_aura", "Armor boost", "More armor for buildings nearby"],
+  ["firerate_buff_aura", "Fire rate boost", "Faster attacks for towers nearby"],
+];
+
+const MOD_STATS: [stat: string, title: string, hint: string][] = [
+  ["damage", "Damage", "More damage per hit"],
+  ["attack_speed", "Attack speed", "Attacks more often"],
+  ["toughness", "Health", "More health"],
+  ["armor", "Armor", "Takes less damage"],
+  ["range", "Range", "Reaches further"],
+  ["harvest_amount", "Harvest amount", "Gathers more each time"],
+  ["harvest_speed", "Harvest speed", "Gathers more often"],
+  ["multi_harvest", "Multi harvest", "Gathers more than one resource"],
+  ["harvest_aura", "Harvest aura", "Boosts harvesters nearby"],
+];
 
 /**
- * What to remind you about, in order. Harvesters rank by how fast they gather, towers with an
- * ability by how strong it is, and the rest by the word's power (the game's stat budget for it).
+ * What to remind you about, in order, one card each. Harvesters rank by how fast they gather,
+ * towers by the stat or ability the card is about, and mods by their power put into it.
  */
 export const GOALS: Goal[] = [
   { id: "wood", group: "Resources", title: "Wood", hint: "Buys a bigger rack", pick: harvests("wood") },
   { id: "crystal", group: "Resources", title: "Crystal", hint: "Upgrades letters", pick: harvests("crystal") },
   { id: "ore", group: "Resources", title: "Ore", hint: "Buys relics and rerolls", pick: harvests("ore") },
-  { id: "strong", group: "Towers", title: "Strongest tower", hint: "Most power overall", pick: (w) => (w.kind === "tower" ? w.power : null) },
-  { id: "damage", group: "Towers", title: "Damage", hint: "Most damage per second", pick: (w) => (w.kind === "tower" ? w.damage / w.interval : null) },
-  { id: "tank", group: "Towers", title: "Tank", hint: "Health and armor, to hold the front", pick: (w) => (w.kind === "tower" ? w.health + w.armor * 10 : null) },
-  { id: "heal", group: "Towers", title: "Healer", hint: "Heals buildings nearby", pick: (w) => special(w, "heal_aura") },
-  { id: "splash", group: "Towers", title: "Splash", hint: "Hits groups", pick: (w) => special(w, "splash", "multishot", "chain", "pierce") },
-  { id: "slow", group: "Towers", title: "Slow", hint: "Slows or stops enemies", pick: (w) => special(w, "slow", "slow_aura", "stun", "knockback") },
-  { id: "burn", group: "Towers", title: "Burn and poison", hint: "Damage over time", pick: (w) => special(w, "burn_aura", "poison") },
-  { id: "buff", group: "Towers", title: "Booster", hint: "Makes nearby towers stronger", pick: (w) => special(w, "dmg_buff_aura", "armor_buff_aura", "firerate_buff_aura") },
-  { id: "mod-attack", group: "Modifiers", title: "More damage", hint: "Damage or attack speed", pick: (w) => grants(w, "damage", "attack_speed", "crit") },
-  { id: "mod-tough", group: "Modifiers", title: "Tougher", hint: "Health or armor", pick: (w) => grants(w, "toughness", "armor") },
-  { id: "mod-range", group: "Modifiers", title: "Range", hint: "Reaches further", pick: (w) => grants(w, "range") },
-  { id: "mod-harvest", group: "Modifiers", title: "Faster harvest", hint: "For a harvester", pick: (w) => grants(w, "harvest_amount", "harvest_speed", "multi_harvest", "harvest_aura") },
-  { id: "mod-heal", group: "Modifiers", title: "Adds healing", hint: "Gives a heal aura", pick: (w) => grants(w, "heal_aura") },
-  { id: "mod-control", group: "Modifiers", title: "Adds slow or stun", hint: "Holds enemies back", pick: (w) => grants(w, "slow", "slow_aura", "stun") },
-  {
-    id: "mod-knockback", group: "Modifiers", title: "Knockback", hint: "Pushes enemies away",
-    pick: (w) => (w.kind === "mod" ? w.deltas.find((d) => d.stat === "knockback")?.value ?? null : null),
-  },
+  { id: "tower-strong", group: "Towers", title: "Strongest tower", hint: "Most power overall", pick: tower((t) => t.power) },
+  { id: "tower-damage", group: "Towers", title: "Damage", hint: "Most damage per second", pick: tower((t) => t.damage / t.interval) },
+  { id: "tower-attack_speed", group: "Towers", title: "Attack speed", hint: "Attacks most often", pick: tower((t) => 1 / t.interval) },
+  { id: "tower-health", group: "Towers", title: "Health", hint: "Holds the front line", pick: tower((t) => t.health) },
+  { id: "tower-armor", group: "Towers", title: "Armor", hint: "Takes less damage", pick: tower((t) => t.armor) },
+  { id: "tower-range", group: "Towers", title: "Range", hint: "Reaches furthest", pick: tower((t) => t.range) },
+  ...ABILITIES.map(([stat, title, hint]): Goal => ({ id: `tower-${stat}`, group: "Towers", title, hint, pick: special(stat) })),
+  ...[...MOD_STATS, ...ABILITIES].map(([stat, title, hint]): Goal => ({ id: `mod-${stat}`, group: "Modifiers", title, hint, pick: modStat(stat) })),
 ];
 
 export interface Suggestion {

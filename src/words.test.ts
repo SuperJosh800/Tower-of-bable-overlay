@@ -10,7 +10,7 @@ const words = parseWords([
   ["quick", "Q", 105, [["attack_speed", "mult", 2.05]]],
   ["kick", "A", 40, [["knockback", "grant", 19.6]]],
   ["kicked", "A", 90, [["knockback", "grant", 35.7]]],
-  ["hike", "A", 99, [["knockback", "grant", 5], ["damage", "add", 50]]],
+  ["hike", "A", 70, [["knockback", "grant", 5], ["damage", "add", 50]]],
 ]);
 
 test("uses each tile once", () => {
@@ -23,18 +23,18 @@ test("uses each tile once", () => {
 test("ranks harvesters for a resource by how fast they gather it", () => {
   const wood = suggest(words, "AXEOKR").find((s) => s.goal.id === "wood")!;
   expect(wood.words.map((w) => w.word)).toEqual(["axe", "oak"]);
-  const heal = suggest(words, "EEL").find((s) => s.goal.id === "heal")!;
+  const heal = suggest(words, "EEL").find((s) => s.goal.id === "tower-heal_aura")!;
   expect(heal.words.map((w) => w.word)).toEqual(["lee"]);
 });
 
 test("keeps only words with the chosen first letter", () => {
   const wood = suggest(words, "AXEOKR", 3, "O").find((s) => s.goal.id === "wood")!;
   expect(wood.words.map((w) => w.word)).toEqual(["oak"]);
-  const towers = suggest(words, "EEL", 3, "L").find((s) => s.goal.id === "strong")!;
+  const towers = suggest(words, "EEL", 3, "L").find((s) => s.goal.id === "tower-strong")!;
   expect(towers.words.map((w) => w.word)).toEqual(["lee"]);
 });
 
-test("ranks knockback mods by how hard they push, not by power", () => {
+test("ranks mods by the power they put into the card's stat", () => {
   const kb = suggest(words, "KICKEDH", 3).find((s) => s.goal.id === "mod-knockback")!;
   expect(kb.words.map((w) => w.word)).toEqual(["kicked", "kick", "hike"]);
 });

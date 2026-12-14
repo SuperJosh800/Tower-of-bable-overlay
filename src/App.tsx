@@ -19,10 +19,10 @@ function describe(w: Word): string {
     return `Harvester · ${w.resources.join(" + ")} · ${n(w.amount)} every ${n(w.interval)}s`;
   }
   if (w.kind === "tower") {
-    const extra = w.specials.map(([s]) => stat(s));
+    const extra = w.specials.map(([s, v]) => `${stat(s)} ${n(v)}`);
     return [`Tower · ${n(w.health)} health · ${n(w.damage / w.interval)} damage/s`, ...extra].join(" · ");
   }
-  const parts = w.deltas.map((d) => (d.op === "grant" ? `adds ${stat(d.stat)}${d.stat === "knockback" ? ` ${n(d.value)}` : ""}` : d.op === "mult" ? `${stat(d.stat)} ×${n(d.value)}` : `+${n(d.value)} ${stat(d.stat)}`));
+  const parts = w.deltas.map((d) => (d.op === "grant" ? `adds ${stat(d.stat)} ${n(d.value)}` : d.op === "mult" ? `${stat(d.stat)} ×${n(d.value)}` : `+${n(d.value)} ${stat(d.stat)}`));
   return `${w.verb ? "Verb" : "Adjective"} mod · ${parts.join(" · ")}`;
 }
 
@@ -264,22 +264,29 @@ export function App() {
       ) : letters.length < 3 ? (
         <p className="muted">Add at least 3 letters to see what you can build.</p>
       ) : (
-        groups.map((g) => (
-          <section key={g} className="group">
-            <h2>{g}</h2>
-            <div className="cards">
-              {suggestions.filter((s) => s.goal.group === g).map((s) => (
-                <div key={s.goal.id} className={`card ${s.words.length ? "" : "none"}`}>
-                  <div className="card-head">
-                    <strong>{s.goal.title}</strong>
-                    <span className="muted">{s.goal.hint}</span>
+        groups.map((g) => {
+          const cards = suggestions.filter((s) => s.goal.group === g);
+          const none = cards.filter((s) => !s.words.length);
+          return (
+            <section key={g} className="group">
+              <h2>{g}</h2>
+              <div className="cards">
+                {cards.filter((s) => s.words.length).map((s) => (
+                  <div key={s.goal.id} className="card">
+                    <div className="card-head">
+                      <strong>{s.goal.title}</strong>
+                      <span className="muted">{s.goal.hint}</span>
+                    </div>
+                    {s.words.map((w) => <WordRow key={w.word} w={w} pinned={pinned.includes(w.word)} onPin={togglePin} />)}
                   </div>
-                  {s.words.length ? s.words.map((w) => <WordRow key={w.word} w={w} pinned={pinned.includes(w.word)} onPin={togglePin} />) : <div className="muted">Nothing with these letters</div>}
-                </div>
-              ))}
-            </div>
-          </section>
-        ))
+                ))}
+              </div>
+              {none.length > 0 && (
+                <p className="muted small">Nothing with these letters for: {none.map((s) => s.goal.title).join(", ")}</p>
+              )}
+            </section>
+          );
+        })
       )}
       <footer className="muted">
         Word stats come from the game's files, via Mootzfeldt/TowersOfBabbleWordFinder.

@@ -50,7 +50,6 @@ section input {
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-.card.none { opacity: 0.55; }
 .card-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 6px; flex-wrap: wrap; }
 .card-head .muted { font-size: 0.8em; }
 
